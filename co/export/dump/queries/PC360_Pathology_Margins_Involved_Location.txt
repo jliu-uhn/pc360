@@ -1,0 +1,61 @@
+SELECT pcm.participant_id AS STUDY_ID
+	,pt.PATIENT_ID
+	,DATE_FORMAT(pt.DATE_OF_BIRTH, '%d-%M-%Y') AS DATE_OF_BIRTH
+	,CASE p.PATHOLOGY_DATE_PRECISION_ID
+		WHEN 3
+			THEN DATE_FORMAT(p.PATHOLOGY_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(p.PATHOLOGY_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(p.PATHOLOGY_DATE, '%d-%M-%Y')
+		END AS PATHOLOGY_DATE
+	,CASE SURG_MARGIN.finding_status_lkid
+		WHEN 501
+			THEN 'Positive'
+		WHEN 502
+			THEN 'Negative'
+		WHEN 5
+			THEN 'Unknown'
+		END SURG_MARGIN_INVOLVEMENT
+	,SURG_MARGIN.extent_text AS SURG_MARGIN_INVOLV_TYPE
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = SURG_MARGIN.laterality_lkid
+		) AS MARGIN_SIDE
+	,SURG_MARGIN.subsite_text AS MARGIN_LOCATION
+	,ce.clinical_event_id AS PK_PATHOLOGY
+FROM patient pt
+INNER JOIN patient_cohort_membership pcm ON pt.patient_id = pcm.patient_id
+INNER JOIN clinical_event ce ON ce.patient_id = pt.patient_id
+INNER JOIN pathology p ON p.CLINICAL_EVENT_ID = ce.clinical_event_id
+LEFT JOIN (
+	SELECT ef.clinical_event_id
+		,f.finding_status_lkid
+		,l1.lookup_text AS extent_text
+		,a.subsite_text
+		,a.laterality_lkid
+		,ea.anat_loc_order
+	FROM clinical_finding f
+	INNER JOIN event_clin_findings ef ON ef.clinical_finding_id = f.clinical_finding_id
+	INNER JOIN event_anat_locs ea ON ea.clinical_event_id = f.clinical_event_id
+	INNER JOIN anat_loc a ON a.ANAT_LOC_ID = ea.ANAT_LOC_ID
+	LEFT JOIN data_lookup l1 ON l1.lookup_id = f.extent_lkid
+	WHERE ef.CLIN_FIND_EVENT_CONTEXT_ID = 23
+		AND finding_text = 'Surgical margin involvement'
+	) SURG_MARGIN ON SURG_MARGIN.clinical_event_id = p.clinical_event_id
+WHERE pt.archived_by IS NULL
+	AND ce.archived_by IS NULL
+	AND pcm.patient_cohort_id IN (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name IN ('Prostate Cancer Survivorship 360 Study', 'Movember Foundation Prostate Cancer Outcomes Initiative CRV Study')
+		)
+	AND pt.pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND pt.pin NOT LIKE 'test-%'
+	AND p.CREATED_BY_APP_SPECIALTY_LKID = 5162
+	AND p.pathology_date IS NOT NULL

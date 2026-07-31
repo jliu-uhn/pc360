@@ -1,0 +1,129 @@
+SELECT pcm.participant_id AS STUDY_ID
+	,pt.PATIENT_ID
+	,DATE_FORMAT(pt.DATE_OF_BIRTH, '%d-%M-%Y') AS DATE_OF_BIRTH
+	,DATE_FORMAT(mc.status_change_date, '%d-%M-%Y') AS DIAGNOSIS_DATE
+	,CASE mc.ca_mets_status_lkid
+		WHEN 13359
+			THEN 'Confirmed'
+		WHEN 554
+			THEN 'Suspected'
+		WHEN 5
+			THEN 'Unknown'
+		END AS STATUS
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = mc.CA_METS_STATUS_BASED_ON_LKID
+		) AS BASED_ON
+	,mets_loc_bone.SELECTED AS LOCATION_BONE
+	,mets_loc_lymph_nodes.SELECTED AS LOCATION_LYMPH_NODES
+	,mets_loc_lung.SELECTED AS LOCATION_LUNG
+	,mets_loc_liver.SELECTED AS LOCATION_LIVER
+	,(
+		SELECT group_concat(a.anat_loc_text ORDER BY ea.anat_loc_order SEPARATOR ' | ') AS agg_text
+		FROM clinical_finding f
+			,event_clin_findings ef
+			,anat_loc a
+			,event_anat_locs ea
+		WHERE f.clinical_finding_id = ef.clinical_finding_id
+			AND f.clinical_event_id = ea.clinical_event_id
+			AND ea.anat_loc_id = a.anat_loc_id
+			AND ef.clin_find_event_context_id = 6
+			AND ea.ANAT_LOC_CONTEXT_ID = 10
+			AND a.ANAT_LOC_SELECTED = 'Y'
+			AND a.anat_loc_lkid NOT IN (
+				13022
+				,7108
+				,10053
+				,5107
+				)
+			AND f.created_by_app_specialty_lkid = 5162
+			AND ef.clinical_event_id = mc.clinical_event_id
+		) AS OTHER_LOCATIONS
+	,mc.DETAILS
+FROM patient pt
+INNER JOIN patient_cohort_membership pcm ON pt.patient_id = pcm.patient_id
+INNER JOIN clinical_event ce ON ce.PATIENT_ID = pt.patient_id
+INNER JOIN med_condition mc ON mc.clinical_event_id = ce.clinical_event_id
+LEFT JOIN (
+	SELECT ef.clinical_event_id
+		,'Yes' AS SELECTED
+	FROM clinical_finding f
+		,event_clin_findings ef
+		,anat_loc a
+		,event_anat_locs ea
+	WHERE f.clinical_finding_id = ef.clinical_finding_id
+		AND f.clinical_event_id = ea.clinical_event_id
+		AND ea.anat_loc_id = a.anat_loc_id
+		AND ef.clin_find_event_context_id = 6
+		AND ea.ANAT_LOC_CONTEXT_ID = 10
+		AND a.ANAT_LOC_SELECTED = 'Y'
+		AND a.anat_loc_lkid = 13022
+		AND f.created_by_app_specialty_lkid = 5162
+	) mets_loc_bone ON mets_loc_bone.clinical_event_id = mc.clinical_event_id
+LEFT JOIN (
+	SELECT ef.clinical_event_id
+		,'Yes' AS SELECTED
+	FROM clinical_finding f
+		,event_clin_findings ef
+		,anat_loc a
+		,event_anat_locs ea
+	WHERE f.clinical_finding_id = ef.clinical_finding_id
+		AND f.clinical_event_id = ea.clinical_event_id
+		AND ea.anat_loc_id = a.anat_loc_id
+		AND ef.clin_find_event_context_id = 6
+		AND ea.ANAT_LOC_CONTEXT_ID = 10
+		AND a.ANAT_LOC_SELECTED = 'Y'
+		AND a.anat_loc_lkid = 7108
+		AND f.created_by_app_specialty_lkid = 5162
+	) mets_loc_lymph_nodes ON mets_loc_lymph_nodes.clinical_event_id = mc.clinical_event_id
+LEFT JOIN (
+	SELECT ef.clinical_event_id
+		,'Yes' AS SELECTED
+	FROM clinical_finding f
+		,event_clin_findings ef
+		,anat_loc a
+		,event_anat_locs ea
+	WHERE f.clinical_finding_id = ef.clinical_finding_id
+		AND f.clinical_event_id = ea.clinical_event_id
+		AND ea.anat_loc_id = a.anat_loc_id
+		AND ef.clin_find_event_context_id = 6
+		AND ea.ANAT_LOC_CONTEXT_ID = 10
+		AND a.ANAT_LOC_SELECTED = 'Y'
+		AND a.anat_loc_lkid = 10053
+		AND f.created_by_app_specialty_lkid = 5162
+	) mets_loc_lung ON mets_loc_lung.clinical_event_id = mc.clinical_event_id
+LEFT JOIN (
+	SELECT ef.clinical_event_id
+		,'Yes' AS SELECTED
+	FROM clinical_finding f
+		,event_clin_findings ef
+		,anat_loc a
+		,event_anat_locs ea
+	WHERE f.clinical_finding_id = ef.clinical_finding_id
+		AND f.clinical_event_id = ea.clinical_event_id
+		AND ea.anat_loc_id = a.anat_loc_id
+		AND ef.clin_find_event_context_id = 6
+		AND ea.ANAT_LOC_CONTEXT_ID = 10
+		AND a.ANAT_LOC_SELECTED = 'Y'
+		AND a.anat_loc_lkid = 5107
+		AND f.created_by_app_specialty_lkid = 5162
+	) mets_loc_liver ON mets_loc_liver.clinical_event_id = mc.clinical_event_id
+WHERE pt.archived_by IS NULL
+	AND ce.archived_by IS NULL
+	AND pcm.patient_cohort_id IN (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name IN ('Prostate Cancer Survivorship 360 Study', 'Movember Foundation Prostate Cancer Outcomes Initiative CRV Study')
+		)
+	AND pt.pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND pt.pin NOT LIKE 'test-%'
+	AND mc.CREATED_BY_APP_SPECIALTY_LKID = 5162
+	AND mc.cond_category_lkid = 548
+	AND mc.cond_status_lkid = 5091
+	AND mc.ca_mets_status_lkid IS NOT NULL

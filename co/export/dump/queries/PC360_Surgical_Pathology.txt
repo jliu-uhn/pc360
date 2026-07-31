@@ -1,0 +1,371 @@
+SELECT pcm.participant_id AS STUDY_ID
+	,pt.PATIENT_ID
+	,DATE_FORMAT(pt.DATE_OF_BIRTH, '%d-%M-%Y') AS DATE_OF_BIRTH
+	,CASE p.PATHOLOGY_DATE_PRECISION_ID
+		WHEN 3
+			THEN DATE_FORMAT(p.PATHOLOGY_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(p.PATHOLOGY_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(p.PATHOLOGY_DATE, '%d-%M-%Y')
+		END AS PATHOLOGY_DATE
+	,p.INSTITUTION_TEXT AS INSTITUTION
+	,p.INT_PATH_SPECIMEN_ID AS PATHOLOGY_SPECIMEN_NUMBER
+	,(
+		SELECT m.measurement_value
+		FROM measurement m
+			,event_measurements em
+		WHERE m.measurement_type_text = 'Cancer volume left'
+			AND em.measurement_id = m.measurement_id
+			AND p.clinical_event_id = em.clinical_event_id
+			AND em.STATUS_EVENT_CONTEXT_ID = 26
+		) AS PERCENT_CANCER_VOLUME_LEFT
+	,(
+		SELECT m.measurement_value
+		FROM measurement m
+			,event_measurements em
+		WHERE m.measurement_type_text = 'Cancer volume right'
+			AND em.measurement_id = m.measurement_id
+			AND p.clinical_event_id = em.clinical_event_id
+			AND em.STATUS_EVENT_CONTEXT_ID = 26
+		) AS PERCENT_CANCER_VOLUME_RIGHT
+	,(
+		SELECT m.measurement_value
+		FROM measurement m
+			,event_measurements em
+		WHERE m.measurement_type_text = '% of prostate involved by tumor'
+			AND em.measurement_id = m.measurement_id
+			AND p.clinical_event_id = em.clinical_event_id
+			AND em.STATUS_EVENT_CONTEXT_ID = 26
+		) AS PERCENT_PROSTATE_INVOLVED
+	,(
+		SELECT CONCAT (
+				m.measurement_value
+				,' g'
+				)
+		FROM measurement m
+			,event_measurements em
+		WHERE m.measurement_type_text = 'Total prostate weight'
+			AND em.measurement_id = m.measurement_id
+			AND p.clinical_event_id = em.clinical_event_id
+			AND em.STATUS_EVENT_CONTEXT_ID = 26
+		) AS TOTAL_PROSTATE_WEIGHT
+	,CASE SURG_MARGIN.finding_status_lkid
+		WHEN 501
+			THEN 'Positive'
+		WHEN 502
+			THEN 'Negative'
+		WHEN 5
+			THEN 'Unknown'
+		END SURG_MARGIN_INVOLVEMENT
+	,SURG_MARGIN.extent_text AS SURG_MARGIN_INVOLV_TYPE
+	,CASE SEMINAL_VESICLES.finding_status_lkid
+		WHEN 501
+			THEN 'Positive'
+		WHEN 502
+			THEN 'Negative'
+		WHEN 5
+			THEN 'Unknown'
+		END SEMINAL_VESICLES_INVOLVEMENT
+	,SEMINAL_VESICLES.extent_text AS SEMINAL_VESICLES_INVOLV_TYPE
+	,SEMINAL_VESICLES.anat_loc_text AS SEMINAL_VESICLES_SITES
+	,CASE BLADDER_NECK.finding_status_lkid
+		WHEN 501
+			THEN 'Positive'
+		WHEN 502
+			THEN 'Negative'
+		WHEN 5
+			THEN 'Unknown'
+		END BLADDER_NECK_INVOLVEMENT
+	,BLADDER_NECK.extent_text AS BLADDER_NECK_INVOLV_TYPE
+	,BLADDER_NECK.anat_loc_text AS BLADDER_NECK_SITES
+	,CASE EXTRA_PROST_EXT.finding_status_lkid
+		WHEN 501
+			THEN 'Positive'
+		WHEN 502
+			THEN 'Negative'
+		WHEN 5
+			THEN 'Unknown'
+		END EXTRA_PROSTATIC_EXTENSION
+	,EXTRA_PROST_EXT.extent_text AS EXTRA_PROST_EXT_TYPE
+	,EXTRA_PROST_EXT.anat_loc_text AS EXTRA_PROST_EXT_SITES
+	,CASE REGION_LYMPH_NODE.finding_status_lkid
+		WHEN 501
+			THEN 'Positive'
+		WHEN 502
+			THEN 'Negative'
+		WHEN 5
+			THEN 'Unknown'
+		END REGION_LYMPH_NODE_INVOLV
+	,REGION_LYMPH_NODE.extent_text AS REGION_LYMPH_NODE_INVOLV_TYPE
+	,REGION_LYMPH_NODE.anat_loc_text AS REGION_LYMPH_NODE_SITES
+	,REGION_LYMPH_NODE.NUM_FINDING_SAMPLED AS NUM_NODES_SAMPLED
+	,REGION_LYMPH_NODE.NUM_FINDING AS NUM_POSITIVE_NODES
+	,(
+		SELECT m.measurement_value
+		FROM measurement m
+			,event_measurements em
+		WHERE m.measurement_type_text = '% Gleason pattern 4 and/or 5'
+			AND em.measurement_id = m.measurement_id
+			AND ce.clinical_event_id = em.clinical_event_id
+			AND em.STATUS_EVENT_CONTEXT_ID = 26
+		) AS PERCENT_GLEASON_4_OR_5
+	,(
+		SELECT CASE f.finding_status_lkid
+				WHEN 501
+					THEN 'Yes'
+				WHEN 502
+					THEN 'No'
+				WHEN 5
+					THEN 'Unknown'
+				END
+		FROM clinical_finding f
+			,event_clin_findings ef
+		WHERE f.finding_text = 'Perineural invasion'
+			AND ef.clinical_finding_id = f.clinical_finding_id
+			AND p.clinical_event_id = ef.clinical_event_id
+			AND ef.CLIN_FIND_EVENT_CONTEXT_ID = 9
+		) AS PERINEURAL_INVASION
+	,(
+		SELECT CASE f.finding_status_lkid
+				WHEN 501
+					THEN 'Yes'
+				WHEN 502
+					THEN 'No'
+				WHEN 5
+					THEN 'Unknown'
+				END
+		FROM clinical_finding f
+			,event_clin_findings ef
+		WHERE f.finding_text = 'Multifocal'
+			AND ef.clinical_finding_id = f.clinical_finding_id
+			AND p.clinical_event_id = ef.clinical_event_id
+			AND ef.CLIN_FIND_EVENT_CONTEXT_ID = 9
+		) AS MULTIFOCAL
+	,(
+		SELECT CASE f.finding_status_lkid
+				WHEN 501
+					THEN 'Yes'
+				WHEN 502
+					THEN 'No'
+				WHEN 5
+					THEN 'Unknown'
+				END
+		FROM clinical_finding f
+			,event_clin_findings ef
+		WHERE f.finding_text = 'Inflammation'
+			AND ef.clinical_finding_id = f.clinical_finding_id
+			AND p.clinical_event_id = ef.clinical_event_id
+			AND ef.CLIN_FIND_EVENT_CONTEXT_ID = 9
+		) AS INFLAMMATION
+	,(
+		SELECT CASE f.finding_status_lkid
+				WHEN 501
+					THEN 'Yes'
+				WHEN 502
+					THEN 'No'
+				WHEN 5
+					THEN 'Unknown'
+				END
+		FROM clinical_finding f
+			,event_clin_findings ef
+		WHERE f.finding_text = 'Lymphovascular invasion'
+			AND ef.clinical_finding_id = f.clinical_finding_id
+			AND p.clinical_event_id = ef.clinical_event_id
+			AND ef.CLIN_FIND_EVENT_CONTEXT_ID = 9
+		) AS LYMPHOVAS_INVASION
+	,(
+		SELECT CASE f.finding_status_lkid
+				WHEN 501
+					THEN 'Yes'
+				WHEN 502
+					THEN 'No'
+				WHEN 5
+					THEN 'Unknown'
+				END
+		FROM clinical_finding f
+			,event_clin_findings ef
+		WHERE f.finding_text = 'Prostatic intraepithelial neoplasia'
+			AND ef.clinical_finding_id = f.clinical_finding_id
+			AND p.clinical_event_id = ef.clinical_event_id
+			AND ef.CLIN_FIND_EVENT_CONTEXT_ID = 9
+		) AS PIN
+	,(
+		SELECT CASE f.finding_status_lkid
+				WHEN 501
+					THEN 'Yes'
+				WHEN 502
+					THEN 'No'
+				WHEN 5
+					THEN 'Unknown'
+				END
+		FROM clinical_finding f
+			,event_clin_findings ef
+		WHERE f.finding_text = 'Intraductal carcinoma'
+			AND ef.clinical_finding_id = f.clinical_finding_id
+			AND p.clinical_event_id = ef.clinical_event_id
+			AND ef.CLIN_FIND_EVENT_CONTEXT_ID = 9
+		) AS INDUCTAL_CARCINOMA
+	,(
+		SELECT CASE f.finding_status_lkid
+				WHEN 501
+					THEN 'Yes'
+				WHEN 502
+					THEN 'No'
+				WHEN 5
+					THEN 'Unknown'
+				END
+		FROM clinical_finding f
+			,event_clin_findings ef
+		WHERE f.finding_text = 'Cribriform pattern'
+			AND ef.clinical_finding_id = f.clinical_finding_id
+			AND p.clinical_event_id = ef.clinical_event_id
+			AND ef.CLIN_FIND_EVENT_CONTEXT_ID = 9
+		) AS CRIBRIFORM_PATTERN
+	,p.prim_path_text AS PRIMARY_HISTOLOGY
+	,CASE TNM_STAGE.STAGING_DATE_PRECISION_ID
+		WHEN 3
+			THEN DATE_FORMAT(TNM_STAGE.STAGING_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(TNM_STAGE.STAGING_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(TNM_STAGE.STAGING_DATE, '%d-%M-%Y')
+		END AS STAGING_DATE
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = TNM_STAGE.TNM_VERSION_LKID
+		) AS STAGING_VERSION
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = TNM_STAGE.path_t
+		) AS PATH_T_STAGE
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = TNM_STAGE.path_n
+		) AS PATH_N_STAGE
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = TNM_STAGE.path_m
+		) AS PATH_M_STAGE
+	,(
+		SELECT attribute_value
+		FROM event_attributes
+		WHERE clinical_event_id = ce.clinical_event_id
+			AND attribute_name = 'GLEASON_PRIMARY_GRADE'
+		) AS GLEASON_PRIMARY_GRADE
+	,(
+		SELECT attribute_value
+		FROM event_attributes
+		WHERE clinical_event_id = ce.clinical_event_id
+			AND attribute_name = 'GLEASON_SECONDARY_GRADE'
+		) AS GLEASON_SECONDARY_GRADE
+	,(
+		SELECT attribute_value
+		FROM event_attributes
+		WHERE clinical_event_id = ce.clinical_event_id
+			AND attribute_name = 'GLEASON_TERTIARY_GRADE'
+		) AS GLEASON_TERTIARY_GRADE
+	,(
+		SELECT attribute_value
+		FROM event_attributes
+		WHERE clinical_event_id = ce.clinical_event_id
+			AND attribute_name = 'GLEASON_SCORE'
+		) AS GLEASON_TOTAL_SCORE
+	,(
+		SELECT attribute_value
+		FROM event_attributes
+		WHERE clinical_event_id = ce.clinical_event_id
+			AND attribute_name = 'ISUP_GRADE'
+		) AS ISUP_GRADE
+	,ce.clinical_event_id AS PK_PATHOLOGY
+FROM patient pt
+INNER JOIN patient_cohort_membership pcm ON pt.patient_id = pcm.patient_id
+INNER JOIN clinical_event ce ON ce.patient_id = pt.patient_id
+INNER JOIN pathology p ON p.clinical_event_id = ce.clinical_event_id
+LEFT JOIN (
+	SELECT ef.clinical_event_id
+		,f.finding_status_lkid
+		,l1.lookup_text AS extent_text
+	FROM clinical_finding f
+	INNER JOIN event_clin_findings ef ON ef.CLINICAL_FINDING_ID = f.clinical_finding_id
+	LEFT JOIN data_lookup l1 ON f.extent_lkid = l1.LOOKUP_ID
+	WHERE ef.CLIN_FIND_EVENT_CONTEXT_ID = 23
+		AND finding_text = 'Surgical margin involvement'
+	) SURG_MARGIN ON SURG_MARGIN.clinical_event_id = p.clinical_event_id
+LEFT JOIN (
+	SELECT ef.clinical_event_id
+		,f.finding_status_lkid
+		,l1.lookup_text AS extent_text
+		,f.anat_loc_text
+	FROM clinical_finding f
+	INNER JOIN event_clin_findings ef ON ef.CLINICAL_FINDING_ID = f.clinical_finding_id
+	LEFT JOIN data_lookup l1 ON f.extent_lkid = l1.LOOKUP_ID
+	WHERE ef.CLIN_FIND_EVENT_CONTEXT_ID = 23
+		AND finding_text = 'Seminal vesicles involvement'
+	) SEMINAL_VESICLES ON SEMINAL_VESICLES.clinical_event_id = p.clinical_event_id
+LEFT JOIN (
+	SELECT ef.clinical_event_id
+		,f.finding_status_lkid
+		,l1.lookup_text AS extent_text
+		,f.anat_loc_text
+	FROM clinical_finding f
+	INNER JOIN event_clin_findings ef ON ef.CLINICAL_FINDING_ID = f.clinical_finding_id
+	LEFT JOIN data_lookup l1 ON f.extent_lkid = l1.LOOKUP_ID
+	WHERE ef.CLIN_FIND_EVENT_CONTEXT_ID = 23
+		AND finding_text = 'Bladder neck involvement'
+	) BLADDER_NECK ON BLADDER_NECK.clinical_event_id = p.clinical_event_id
+LEFT JOIN (
+	SELECT ef.clinical_event_id
+		,f.finding_status_lkid
+		,l1.lookup_text AS extent_text
+		,f.anat_loc_text
+	FROM clinical_finding f
+	INNER JOIN event_clin_findings ef ON ef.CLINICAL_FINDING_ID = f.clinical_finding_id
+	LEFT JOIN data_lookup l1 ON f.extent_lkid = l1.LOOKUP_ID
+	WHERE ef.CLIN_FIND_EVENT_CONTEXT_ID = 23
+		AND finding_text = 'Extra-prostatic extension'
+	) EXTRA_PROST_EXT ON EXTRA_PROST_EXT.clinical_event_id = p.clinical_event_id
+LEFT JOIN (
+	SELECT ef.clinical_event_id
+		,f.finding_status_lkid
+		,l1.lookup_text AS extent_text
+		,f.anat_loc_text
+		,f.NUM_FINDING_SAMPLED
+		,f.num_finding
+	FROM clinical_finding f
+	INNER JOIN event_clin_findings ef ON ef.CLINICAL_FINDING_ID = f.clinical_finding_id
+	LEFT JOIN data_lookup l1 ON f.extent_lkid = l1.LOOKUP_ID
+	WHERE ef.CLIN_FIND_EVENT_CONTEXT_ID = 23
+		AND finding_text = 'Regional lymph nodes involvement'
+	) REGION_LYMPH_NODE ON REGION_LYMPH_NODE.clinical_event_id = p.clinical_event_id
+LEFT JOIN (
+	SELECT s.path_t
+		,s.path_n
+		,s.path_m
+		,s.staging_date
+		,s.STAGING_DATE_PRECISION_ID
+		,s.TNM_VERSION_LKID
+		,es.clinical_event_id
+	FROM staging_tnm s
+		,event_staging_tnm es
+	WHERE s.staging_tnm_id = es.staging_tnm_id
+		AND es.STAGING_EVENT_CONTEXT_ID = 5
+	) TNM_STAGE ON TNM_STAGE.clinical_event_id = p.clinical_event_id
+WHERE pt.archived_by IS NULL
+	AND ce.archived_by IS NULL
+	AND pcm.patient_cohort_id IN (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name IN ('Prostate Cancer Survivorship 360 Study', 'Movember Foundation Prostate Cancer Outcomes Initiative CRV Study')
+		)
+	AND pt.pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND pt.pin NOT LIKE 'test-%'
+	AND p.CREATED_BY_APP_SPECIALTY_LKID = 5162
+	AND p.pathology_date IS NOT NULL

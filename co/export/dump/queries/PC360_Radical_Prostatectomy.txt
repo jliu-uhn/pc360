@@ -1,0 +1,290 @@
+SELECT pcm.participant_id AS STUDY_ID
+	,pt.PATIENT_ID
+	,DATE_FORMAT(pt.DATE_OF_BIRTH, '%d-%M-%Y') AS DATE_OF_BIRTH
+	,CASE p.PROCEDURE_DATE_PRECISION_ID
+		WHEN 3
+			THEN DATE_FORMAT(p.PROCEDURE_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(p.PROCEDURE_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(p.PROCEDURE_DATE, '%d-%M-%Y')
+		END AS PROCEDURE_DATE
+	,p.INSTITUTION_TEXT AS INSTITUTION
+	,(
+		SELECT DATE_FORMAT(STR_TO_DATE(attribute_value, '%m/%d/%Y %H:%i:%s'), '%d-%M-%Y')
+		FROM event_attributes
+		WHERE clinical_event_id = p.clinical_event_id
+			AND attribute_name = 'HOSPITAL_ADMISSION_DATE'
+			AND attribute_value REGEXP '[0-1][0-9]/[0-3][0-9]/[1-2][0-9][0-9][0-9] 00:00:00'
+		
+		UNION ALL
+		
+		SELECT DATE_FORMAT(STR_TO_DATE(attribute_value, '%Y-%M-%d'), '%d-%M-%Y')
+		FROM event_attributes
+		WHERE clinical_event_id = p.clinical_event_id
+			AND attribute_name = 'HOSPITAL_ADMISSION_DATE'
+			AND attribute_value REGEXP '[1-2][0-9][0-9][0-9]-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-[0-3][0-9]'
+		
+		UNION ALL
+		
+		SELECT DATE_FORMAT(STR_TO_DATE(CONCAT (
+						CONVERT(JSON_EXTRACT(attribute_value, "$.year"), UNSIGNED INTEGER)
+						,'-'
+						,LPAD(CONVERT(JSON_EXTRACT(attribute_value, "$.numeric_month"), UNSIGNED INTEGER), 2, '00')
+						,'-'
+						,LPAD(CONVERT(JSON_EXTRACT(attribute_value, "$.day"), UNSIGNED INTEGER), 2, '00')
+						), '%Y-%m-%d'), '%d-%M-%Y')
+		FROM event_attributes
+		WHERE clinical_event_id = p.clinical_event_id
+			AND attribute_name = 'HOSPITAL_ADMISSION_DATE'
+			AND NOT attribute_value REGEXP '[0-1][0-9]/[0-3][0-9]/[1-2][0-9][0-9][0-9] 00:00:00'
+			AND NOT attribute_value REGEXP '[1-2][0-9][0-9][0-9]-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-[0-3][0-9]'
+		) AS HOSPITAL_ADMISSION_DATE
+	,(
+		SELECT DATE_FORMAT(STR_TO_DATE(attribute_value, '%m/%d/%Y %H:%i:%s'), '%d-%M-%Y')
+		FROM event_attributes
+		WHERE clinical_event_id = p.clinical_event_id
+			AND attribute_name = 'HOSPITAL_DISCHARGE_DATE'
+			AND attribute_value REGEXP '[0-1][0-9]/[0-3][0-9]/[1-2][0-9][0-9][0-9] 00:00:00'
+		
+		UNION ALL
+		
+		SELECT DATE_FORMAT(STR_TO_DATE(attribute_value, '%Y-%M-%d'), '%d-%M-%Y')
+		FROM event_attributes
+		WHERE clinical_event_id = p.clinical_event_id
+			AND attribute_name = 'HOSPITAL_DISCHARGE_DATE'
+			AND attribute_value REGEXP '[1-2][0-9][0-9][0-9]-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-[0-3][0-9]'
+		
+		UNION ALL
+		
+		SELECT DATE_FORMAT(STR_TO_DATE(CONCAT (
+						CONVERT(JSON_EXTRACT(attribute_value, "$.year"), UNSIGNED INTEGER)
+						,'-'
+						,LPAD(CONVERT(JSON_EXTRACT(attribute_value, "$.numeric_month"), UNSIGNED INTEGER), 2, '00')
+						,'-'
+						,LPAD(CONVERT(JSON_EXTRACT(attribute_value, "$.day"), UNSIGNED INTEGER), 2, '00')
+						), '%Y-%m-%d'), '%d-%M-%Y')
+		FROM event_attributes
+		WHERE clinical_event_id = p.clinical_event_id
+			AND attribute_name = 'HOSPITAL_DISCHARGE_DATE'
+			AND NOT attribute_value REGEXP '[0-1][0-9]/[0-3][0-9]/[1-2][0-9][0-9][0-9] 00:00:00'
+			AND NOT attribute_value REGEXP '[1-2][0-9][0-9][0-9]-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-[0-3][0-9]'
+		) AS HOSPITAL_DISCHARGE_DATE
+	,CASE JACKSON_PRATT_DRAIN.procedure_status_lkid
+		WHEN 525
+			THEN 'Yes'
+		WHEN 526
+			THEN 'No'
+		WHEN 5
+			THEN 'Unknown'
+		END AS JACKSON_PRATT_DRAIN_REMOVED
+	,CASE JACKSON_PRATT_DRAIN.PROCEDURE_DATE_PRECISION_ID
+		WHEN 3
+			THEN DATE_FORMAT(JACKSON_PRATT_DRAIN.PROCEDURE_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(JACKSON_PRATT_DRAIN.PROCEDURE_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(JACKSON_PRATT_DRAIN.PROCEDURE_DATE, '%d-%M-%Y')
+		END AS JACKSON_PRATT_REMOVE_DATE
+	,p.PROC_DURATION_AMOUNT AS TOTAL_OR_TIME
+	,p.APPROACH_TEXT AS APPROACH
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = p.intent_lkid
+		) AS INTENT
+	,p.MR_SURGEON_TEXT AS MR_SURGEON
+	,CASE LEFT_NERVE_SPARING.procedure_status_lkid
+		WHEN 525
+			THEN 'Yes'
+		WHEN 526
+			THEN 'No'
+		WHEN 5
+			THEN 'Unknown'
+		END AS LEFT_NERVE_SPARING_PERFORMED
+	,LEFT_NERVE_SPARING.EXTENT_TEXT AS LEFT_NERVE_SPARING_EXTENT
+	,LEFT_NERVE_SPARING.percent_nerve_spared AS PERCENT_LEFT_NERVE_SPARED
+	,CASE RIGHT_NERVE_SPARING.procedure_status_lkid
+		WHEN 525
+			THEN 'Yes'
+		WHEN 526
+			THEN 'No'
+		WHEN 5
+			THEN 'Unknown'
+		END AS RIGHT_NERVE_SPARING_PERFORMED
+	,RIGHT_NERVE_SPARING.EXTENT_TEXT AS RIGHT_NERVE_SPARING_EXTENT
+	,RIGHT_NERVE_SPARING.percent_nerve_spared AS PERCENT_RIGHT_NERVE_SPARED
+	,CASE SURAL_NERVE_GRAFT.procedure_status_lkid
+		WHEN 525
+			THEN 'Yes'
+		WHEN 526
+			THEN 'No'
+		WHEN 5
+			THEN 'Unknown'
+		END AS SURAL_NERVE_GRAFT_PERFORMED
+	,CASE LYMPH_NODE_DISSECTION.procedure_status_lkid
+		WHEN 525
+			THEN 'Yes'
+		WHEN 526
+			THEN 'No'
+		WHEN 5
+			THEN 'Unknown'
+		END AS LYMPH_NODE_DISSECT_PERFORMED
+	,LYMPH_NODE_DISSECTION.anat_loc_text AS LYMPH_NODE_DISSECT_EXTENT
+	,p.BLOOD_LOSS_AMOUNT
+	,CASE p.BLOOD_TRANSFUSED
+		WHEN 'Y'
+			THEN 'Yes'
+		WHEN 'N'
+			THEN 'No'
+		END AS HAD_BLOOD_TRANSUSION
+	,p.BLOOD_TRANSFUSED_AMOUNT
+	,CASE p.HAD_INPROC_COMPLICATIONS
+		WHEN 'Y'
+			THEN 'Yes'
+		WHEN 'N'
+			THEN 'No'
+		END AS HAD_INPROC_COMPLICATIONS
+	,(
+		SELECT 'Yes'
+		FROM adverse_event ae
+			,event_adverse_events eae
+		WHERE ae.adverse_event_text = 'Rectal injury'
+			AND ae.adverse_event_id = eae.adverse_event_id
+			AND eae.clinical_event_id = p.clinical_event_id
+			AND eae.event_context_id = 1
+		) AS RECTAL_INJURY
+	,(
+		SELECT 'Yes'
+		FROM adverse_event ae
+			,event_adverse_events eae
+		WHERE ae.adverse_event_text = 'Myocardial infarction'
+			AND ae.adverse_event_id = eae.adverse_event_id
+			AND eae.clinical_event_id = p.clinical_event_id
+			AND eae.event_context_id = 1
+		) AS MYOCARDIAL_INFARCTION
+	,(
+		SELECT 'Yes'
+		FROM adverse_event ae
+			,event_adverse_events eae
+		WHERE ae.adverse_event_text = 'Pulmonary embolism'
+			AND ae.adverse_event_id = eae.adverse_event_id
+			AND eae.clinical_event_id = p.clinical_event_id
+			AND eae.event_context_id = 1
+		) AS PULMONARY_EMBOLISM
+	,(
+		SELECT 'Yes'
+		FROM adverse_event ae
+			,event_adverse_events eae
+		WHERE ae.adverse_event_text = 'Deep venous thrombosis'
+			AND ae.adverse_event_id = eae.adverse_event_id
+			AND eae.clinical_event_id = p.clinical_event_id
+			AND eae.event_context_id = 1
+		) AS DEEP_VENOUS_THROMBOSIS
+	,(
+		SELECT GROUP_CONCAT(ae.adverse_event_text ORDER BY eae.adverse_event_order SEPARATOR ' | ') AS agg_text
+		FROM adverse_event ae
+			,event_adverse_events eae
+		WHERE eae.EVENT_CONTEXT_ID = 1
+			AND ae.adverse_event_text NOT IN (
+				'Rectal injury'
+				,'Myocardial infarction'
+				,'Pulmonary embolism'
+				,'Deep venous thrombosis'
+				)
+			AND ae.adverse_event_id = eae.adverse_event_id
+			AND eae.clinical_event_id = p.clinical_event_id
+		) AS OTHER_COMPLICATIONS
+	,CASE CLAVIEN_COMPL.adverse_event_status_lkid
+		WHEN 501
+			THEN 'Yes'
+		WHEN 502
+			THEN 'No'
+		END AS HAD_CLAVIEN_COMPLICATION
+	,CLAVIEN_COMPL.grade AS CLAVIEN_COMPLICATION_GRADE
+FROM patient pt
+INNER JOIN patient_cohort_membership pcm ON pt.patient_id = pcm.patient_id
+INNER JOIN clinical_event ce ON ce.patient_id = pt.patient_id
+INNER JOIN `procedure` p ON p.clinical_event_id = ce.clinical_event_id
+LEFT JOIN (
+	SELECT er.clinical_event_id
+		,r.procedure_status_lkid
+		,r.extent_text
+		,ea.attribute_value AS percent_nerve_spared
+	FROM `procedure` r
+		,event_procedures er
+		,event_attributes ea
+	WHERE r.procedure_id = er.procedure_id
+		AND r.clinical_event_id = ea.clinical_event_id
+		AND ea.attribute_name = 'PERCENT_OF_NERVE_SPARED'
+		AND er.procedure_event_context_id = 12
+		AND r.procedure_type_text = 'Left nerve sparing procedure was performed'
+	) LEFT_NERVE_SPARING ON LEFT_NERVE_SPARING.clinical_event_id = p.clinical_event_id
+LEFT JOIN (
+	SELECT er.clinical_event_id
+		,r.procedure_status_lkid
+		,r.extent_text
+		,ea.attribute_value AS percent_nerve_spared
+	FROM `procedure` r
+		,event_procedures er
+		,event_attributes ea
+	WHERE r.procedure_id = er.procedure_id
+		AND r.clinical_event_id = ea.clinical_event_id
+		AND ea.attribute_name = 'PERCENT_OF_NERVE_SPARED'
+		AND er.procedure_event_context_id = 12
+		AND r.procedure_type_text = 'Right nerve sparing procedure was performed'
+	) RIGHT_NERVE_SPARING ON RIGHT_NERVE_SPARING.clinical_event_id = p.clinical_event_id
+LEFT JOIN (
+	SELECT er.clinical_event_id
+		,r.procedure_status_lkid
+	FROM `procedure` r
+		,event_procedures er
+	WHERE r.procedure_id = er.procedure_id
+		AND er.procedure_event_context_id = 12
+		AND r.procedure_type_text = 'Sural nerve graft was performed'
+	) SURAL_NERVE_GRAFT ON SURAL_NERVE_GRAFT.clinical_event_id = p.clinical_event_id
+LEFT JOIN (
+	SELECT er.clinical_event_id
+		,r.procedure_status_lkid
+		,r.anat_loc_text
+	FROM `procedure` r
+		,event_procedures er
+	WHERE r.procedure_id = er.procedure_id
+		AND er.procedure_event_context_id = 12
+		AND r.procedure_type_text = 'Lymph node dissection was performed'
+	) LYMPH_NODE_DISSECTION ON LYMPH_NODE_DISSECTION.clinical_event_id = p.clinical_event_id
+LEFT JOIN (
+	SELECT er.clinical_event_id
+		,r.procedure_status_lkid
+		,r.procedure_date
+		,r.PROCEDURE_DATE_PRECISION_ID
+	FROM `procedure` r
+		,event_procedures er
+	WHERE r.procedure_id = er.procedure_id
+		AND er.procedure_event_context_id = 24
+		AND r.procedure_type_text = 'Jackson Pratt drain was removed'
+	) JACKSON_PRATT_DRAIN ON JACKSON_PRATT_DRAIN.clinical_event_id = p.clinical_event_id
+LEFT JOIN (
+	SELECT eae.clinical_event_id
+		,ae.adverse_event_status_lkid
+		,ae.grade
+	FROM adverse_event ae
+		,event_adverse_events eae
+	WHERE ae.adverse_event_id = eae.adverse_event_id
+		AND eae.event_context_id = 16
+	) CLAVIEN_COMPL ON CLAVIEN_COMPL.clinical_event_id = p.clinical_event_id
+WHERE pt.archived_by IS NULL
+	AND ce.archived_by IS NULL
+	AND pcm.patient_cohort_id IN (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name IN ('Prostate Cancer Survivorship 360 Study', 'Movember Foundation Prostate Cancer Outcomes Initiative CRV Study')
+		)
+	AND pt.pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND pt.pin NOT LIKE 'test-%'
+	AND p.CREATED_BY_APP_SPECIALTY_LKID = 5162
+	AND p.procedure_type_lkid = 20000
+	AND p.procedure_category_lkid = 9279

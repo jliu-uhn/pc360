@@ -1,0 +1,28 @@
+SELECT pcm.participant_id AS STUDY_ID
+	,pt.PATIENT_ID
+	,DATE_FORMAT(pt.DATE_OF_BIRTH, '%M-%Y') AS DATE_OF_BIRTH
+	,v.DATE_OF_LAST_FOLLOW_UP AS date_of_last_follow_up
+	,v.VITAL_STATUS_LKID
+	,l2.lookup_text AS vital_status
+	,v.cause_of_death_text AS cause_of_death
+	,v.date_of_death
+FROM patient pt
+INNER JOIN patient_cohort_membership pcm ON pt.patient_id = pcm.patient_id
+INNER JOIN clinical_event e ON e.patient_id = pt.patient_id
+INNER JOIN vital_status v ON v.CLINICAL_EVENT_ID = e.CLINICAL_EVENT_ID
+LEFT OUTER JOIN data_lookup l2 ON l2.LOOKUP_ID = v.VITAL_STATUS_LKID
+WHERE v.CREATED_BY_APP_SPECIALTY_LKID = 5162
+	AND e.archived_by IS NULL
+	AND pcm.patient_cohort_id IN (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name IN ('Prostate Cancer Survivorship 360 Study', 'Movember Foundation Prostate Cancer Outcomes Initiative CRV Study')
+		)
+	AND pt.pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND pt.pin NOT LIKE 'test-%'
+	AND pt.archived_by IS NULL

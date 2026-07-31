@@ -1,0 +1,38 @@
+SELECT pcm.participant_id AS STUDY_ID
+	,pt.PATIENT_ID
+	,DATE_FORMAT(pt.DATE_OF_BIRTH, '%d-%M-%Y') AS DATE_OF_BIRTH
+	,CASE ls.LABS_DATE_PRECISION_ID
+		WHEN 3
+			THEN DATE_FORMAT(ls.LABS_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(ls.LABS_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(ls.LABS_DATE, '%d-%M-%Y')
+		END AS LAB_TEST_DATE
+	,l.LAB_TEST_TEXT AS LAB
+	,l.LAB_RESULT_VALUE AS LAB_VALUE
+	,l.LAB_RESULT_UNITS AS LAB_UNITS
+	,ls.DETAILS AS DETAILS
+	,ls.clinical_event_id AS PK_LABS_FORM
+FROM patient pt
+INNER JOIN patient_cohort_membership pcm ON pt.patient_id = pcm.patient_id
+INNER JOIN clinical_event ce ON ce.PATIENT_ID = pt.patient_id
+INNER JOIN lab_value_set ls ON ls.clinical_event_id = ce.clinical_event_id
+INNER JOIN event_labs el ON el.clinical_event_id = ls.clinical_event_id
+INNER JOIN lab_value l ON l.LAB_VALUE_ID = el.LAB_VALUE_ID
+WHERE pt.archived_by IS NULL
+	AND ce.archived_by IS NULL
+	AND pcm.patient_cohort_id IN (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name IN ('Prostate Cancer Survivorship 360 Study', 'Movember Foundation Prostate Cancer Outcomes Initiative CRV Study')
+		)
+	AND pt.pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND pt.pin NOT LIKE 'test-%'
+	AND ls.CREATED_BY_APP_SPECIALTY_LKID = 5162
+	AND el.lab_value_event_context_id = 1
+	AND ls.lab_value_set_category_lkid = 18280

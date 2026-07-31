@@ -1,0 +1,169 @@
+SELECT pcm.participant_id AS STUDY_ID
+	,pt.PATIENT_ID
+	,DATE_FORMAT(pt.DATE_OF_BIRTH, '%d-%M-%Y') AS DATE_OF_BIRTH
+	,NULL AS CHEMO_START_DATE
+	,NULL AS PK_CHEMO
+	,CASE r.START_DATE_PRECISION_ID
+		WHEN 3
+			THEN DATE_FORMAT(r.START_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(r.START_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(r.START_DATE, '%d-%M-%Y')
+		END AS RADIATION_START_DATE
+	,r.clinical_event_id AS PK_RADIATION
+	,a.adverse_event_text AS ADVERSE_EVENT
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = a.ctcae_category_lkid
+		) AS CATEGORY
+	,CASE a.ADVERSE_EVENT_DATE_PRECIS_ID
+		WHEN 3
+			THEN DATE_FORMAT(a.ADVERSE_EVENT_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(a.ADVERSE_EVENT_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(a.ADVERSE_EVENT_DATE, '%d-%M-%Y')
+		END AS ADVERSE_EVENT_DATE
+	,a.GRADE
+	,a.GRADE_DESCRIPTION
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = a.onset_lkid
+		) AS ONSET
+	,a.DETAILS
+FROM patient pt
+INNER JOIN patient_cohort_membership pcm ON pt.patient_id = pcm.patient_id
+INNER JOIN clinical_event ce ON ce.patient_id = pt.patient_id
+INNER JOIN radiation_course r ON r.CLINICAL_EVENT_ID = ce.CLINICAL_EVENT_ID
+INNER JOIN event_adverse_events ea ON ea.CLINICAL_EVENT_ID = r.clinical_event_id
+INNER JOIN adverse_event a ON a.ADVERSE_EVENT_ID = ea.ADVERSE_EVENT_ID
+WHERE pt.archived_by IS NULL
+	AND ce.archived_by IS NULL
+	AND pcm.patient_cohort_id = (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name = 'Prostate Cancer Survivorship 360 Study'
+		)
+	AND pt.pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND pt.pin NOT LIKE 'test-%'
+	AND r.CREATED_BY_APP_SPECIALTY_LKID = 5162
+	AND ea.EVENT_CONTEXT_ID = 4
+
+UNION ALL
+
+SELECT pcm.participant_id AS STUDY_ID
+	,pt.PATIENT_ID
+	,DATE_FORMAT(pt.DATE_OF_BIRTH, '%d-%M-%Y') AS DATE_OF_BIRTH
+	,CASE c.START_DATE_PRECISION_ID
+		WHEN 3
+			THEN DATE_FORMAT(c.START_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(c.START_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(c.START_DATE, '%d-%M-%Y')
+		END AS CHEMO_START_DATE
+	,c.clinical_event_id AS PK_CHEMO
+	,NULL AS RADIATION_START_DATE
+	,NULL AS PK_RADIATION
+	,a.adverse_event_text AS ADVERSE_EVENT
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = a.ctcae_category_lkid
+		) AS CATEGORY
+	,CASE a.ADVERSE_EVENT_DATE_PRECIS_ID
+		WHEN 3
+			THEN DATE_FORMAT(a.ADVERSE_EVENT_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(a.ADVERSE_EVENT_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(a.ADVERSE_EVENT_DATE, '%d-%M-%Y')
+		END AS ADVERSE_EVENT_DATE
+	,a.GRADE
+	,a.GRADE_DESCRIPTION
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = a.onset_lkid
+		) AS ONSET
+	,a.DETAILS
+FROM patient pt
+INNER JOIN patient_cohort_membership pcm ON pt.patient_id = pcm.patient_id
+INNER JOIN clinical_event ce ON ce.patient_id = pt.patient_id
+INNER JOIN chemo_course c ON c.clinical_event_id = ce.clinical_event_id
+INNER JOIN event_adverse_events ea ON ea.clinical_event_id = c.clinical_event_id
+INNER JOIN adverse_event a ON a.adverse_event_id = ea.adverse_event_id
+WHERE pt.archived_by IS NULL
+	AND ce.archived_by IS NULL
+	AND pcm.patient_cohort_id = (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name = 'Prostate Cancer Survivorship 360 Study'
+		)
+	AND pt.pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND pt.pin NOT LIKE 'test-%'
+	AND c.CREATED_BY_APP_SPECIALTY_LKID = 5162
+	AND ea.EVENT_CONTEXT_ID = 4
+
+UNION ALL
+
+SELECT pcm.participant_id AS STUDY_ID
+	,pt.PATIENT_ID
+	,DATE_FORMAT(pt.DATE_OF_BIRTH, '%d-%M-%Y') AS DATE_OF_BIRTH
+	,NULL AS RADIATION_START_DATE
+	,NULL AS PK_RADIATION
+	,NULL AS CHEMO_START_DATE
+	,NULL AS PK_CHEMO
+	,a.adverse_event_text AS ADVERSE_EVENT
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = a.ctcae_category_lkid
+		) AS CATEGORY
+	,CASE a.ADVERSE_EVENT_DATE_PRECIS_ID
+		WHEN 3
+			THEN DATE_FORMAT(a.ADVERSE_EVENT_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(a.ADVERSE_EVENT_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(a.ADVERSE_EVENT_DATE, '%d-%M-%Y')
+		END AS ADVERSE_EVENT_DATE
+	,a.GRADE
+	,a.GRADE_DESCRIPTION
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = a.onset_lkid
+		) AS ONSET
+	,a.DETAILS
+FROM patient pt
+INNER JOIN patient_cohort_membership pcm ON pt.patient_id = pcm.patient_id
+INNER JOIN clinical_event ce ON ce.patient_id = pt.patient_id
+INNER JOIN adverse_event a ON a.clinical_event_id = ce.clinical_event_id
+WHERE pt.archived_by IS NULL
+	AND ce.archived_by IS NULL
+	AND pcm.patient_cohort_id IN (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name IN ('Prostate Cancer Survivorship 360 Study', 'Movember Foundation Prostate Cancer Outcomes Initiative CRV Study')
+		)
+	AND pt.pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND pt.pin NOT LIKE 'test-%'
+	AND a.CREATED_BY_APP_SPECIALTY_LKID = 5162
+	AND a.adverse_event_id NOT IN (
+		SELECT adverse_event_id
+		FROM event_adverse_events
+		)

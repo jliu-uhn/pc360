@@ -1,0 +1,316 @@
+SELECT pcm.participant_id AS STUDY_ID
+	,pt.PATIENT_ID
+	,DATE_FORMAT(pt.DATE_OF_BIRTH, '%d-%M-%Y') AS DATE_OF_BIRTH
+	,CASE p.PROCEDURE_DATE_PRECISION_ID
+		WHEN 3
+			THEN DATE_FORMAT(p.PROCEDURE_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(p.PROCEDURE_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(p.PROCEDURE_DATE, '%d-%M-%Y')
+		END AS PROCEDURE_DATE
+	,(
+		SELECT 'Yes'
+		FROM clinical_finding f
+			,event_clin_findings ef
+		WHERE f.finding_status_lkid = 501
+			AND f.finding_lkid = 20136
+			AND f.clinical_finding_id = ef.clinical_finding_id
+			AND ef.clinical_event_id = ce.clinical_event_id
+			AND ef.clin_find_event_context_id = 39
+			AND f.created_by_app_specialty_lkid = 5162
+		) AS ABNORMAL_DRE
+	,(
+		SELECT 'Yes'
+		FROM clinical_finding f
+			,event_clin_findings ef
+		WHERE f.finding_status_lkid = 501
+			AND f.finding_lkid = 20123
+			AND f.clinical_finding_id = ef.clinical_finding_id
+			AND ef.clinical_event_id = ce.clinical_event_id
+			AND ef.clin_find_event_context_id = 39
+			AND f.created_by_app_specialty_lkid = 5162
+		) AS LUTS
+	,(
+		SELECT group_concat(f.finding_text ORDER BY ef.finding_order SEPARATOR ' | ') AS agg_text
+		FROM clinical_finding f
+			,event_clin_findings ef
+		WHERE f.finding_lkid NOT IN (
+				20136
+				,20123
+				)
+			AND f.clinical_finding_id = ef.clinical_finding_id
+			AND ef.clinical_event_id = ce.clinical_event_id
+			AND f.finding_status_lkid = 501
+			AND ef.clin_find_event_context_id = 39
+			AND f.created_by_app_specialty_lkid = 5162
+		) AS OTHER_CLINICAL_PRESENTATION
+	,DATE_FORMAT(pre_op_tumor_markers.lab_test_date, '%d-%M-%Y') AS PRE_OP_TUMOR_MARKER_TEST_DATE
+	,pre_op_tumor_markers.lab_value_result AS PRE_OP_TUMOR_MARKER_RESULTS
+	,CASE pre_op_biopsy.procedure_status_lkid
+		WHEN 525
+			THEN 'Yes'
+		WHEN 526
+			THEN 'No'
+		END AS DIAGNOSTIC_BIOPSY
+	,DATE_FORMAT(pre_op_biopsy.procedure_date, '%d-%M-%Y') AS BIOPSY_DATE
+	,pre_op_biopsy.GUIDANCE_TECHNIQUE_TEXT AS BIOPSY_GUIDANCE
+	,CASE pre_op_biopsy.SAMPLE_TAKEN_STATUS_LKID
+		WHEN 5333
+			THEN 'Yes'
+		WHEN 5334
+			THEN 'No'
+		END AS CORES_TAKEN
+	,CASE pre_op_surveillance.procedure_status_lkid
+		WHEN 525
+			THEN 'Yes'
+		WHEN 526
+			THEN 'No'
+		END AS ACTIVE_SURVEILLANCE
+	,(
+		SELECT EXTRACTVALUE(c.XML, '/FormData/Control[@id = "NUM_CORES"]/Value')
+		FROM cfd c
+		WHERE c.cfd_id = pre_op_biopsy.cfd_id
+			AND c.template_name = 'ProstatectomyBiopsyDone'
+			AND template_version = 1
+		) AS NUM_OF_CORES_TAKEN
+	,(
+		SELECT EXTRACTVALUE(c.XML, '/FormData/Control[@id = "LEFT_POSITIVE_CORES"]/Value')
+		FROM cfd c
+		WHERE c.cfd_id = pre_op_biopsy.cfd_id
+			AND c.template_name = 'ProstatectomyBiopsyDone'
+			AND template_version = 1
+		) AS TOTAL_LEFT_POSITIVE_CORES
+	,(
+		SELECT EXTRACTVALUE(c.XML, '/FormData/Control[@id = "RIGHT_POSITIVE_CORES"]/Value')
+		FROM cfd c
+		WHERE c.cfd_id = pre_op_biopsy.cfd_id
+			AND c.template_name = 'ProstatectomyBiopsyDone'
+			AND template_version = 1
+		) AS TOTAL_RIGHT_POSITIVE_CORES
+	,(
+		SELECT EXTRACTVALUE(c.XML, '/FormData/Control[@id = "PERCENT_POSITIVE_CORES"]/Value')
+		FROM cfd c
+		WHERE c.cfd_id = pre_op_biopsy.cfd_id
+			AND c.template_name = 'ProstatectomyBiopsyDone'
+			AND template_version = 1
+		) AS PERCENT_POSITIVE_CORES
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = s.clinical_t
+		) AS CLINICAL_T
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = s.clinical_n
+		) AS CLINICAL_N
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = s.clinical_m
+		) AS CLINICAL_M
+	,(
+		SELECT attribute_value
+		FROM event_attributes
+		WHERE clinical_event_id = pre_op_biopsy.clinical_event_id
+			AND attribute_name = 'GLEASON_PRIMARY_GRADE'
+		) AS GLEASON_PRIMARY_GRADE
+	,(
+		SELECT attribute_value
+		FROM event_attributes
+		WHERE clinical_event_id = pre_op_biopsy.clinical_event_id
+			AND attribute_name = 'GLEASON_SECONDARY_GRADE'
+		) AS GLEASON_SECONDARY_GRADE
+	,(
+		SELECT attribute_value
+		FROM event_attributes
+		WHERE clinical_event_id = pre_op_biopsy.clinical_event_id
+			AND attribute_name = 'GLEASON_TERTIARY_GRADE'
+		) AS GLEASON_TERTIARY_GRADE
+	,(
+		SELECT attribute_value
+		FROM event_attributes
+		WHERE clinical_event_id = pre_op_biopsy.clinical_event_id
+			AND attribute_name = 'GLEASON_SCORE'
+		) AS GLEASON_TOTAL_SCORE
+	,(
+		SELECT attribute_value
+		FROM event_attributes
+		WHERE clinical_event_id = pre_op_biopsy.clinical_event_id
+			AND attribute_name = 'ISUP_GRADE'
+		) AS ISUP_GRADE
+	,(
+		SELECT EXTRACTVALUE(c.XML, '/FormData/Control[@id = "DAMICO_RISK"]/Value')
+		FROM cfd c
+		WHERE c.cfd_id = pre_op_biopsy.cfd_id
+			AND c.template_name = 'ProstatectomyBiopsyDone'
+			AND template_version = 1
+		) AS DAMICO_RISK
+	,CASE reason_psa.finding_status_lkid
+		WHEN 501
+			THEN 'Yes'
+		END AS SURG_REASON_PSA
+	,reason_psa.details AS PSA_DETAILS
+	,CASE reason_pt_decision.finding_status_lkid
+		WHEN 501
+			THEN 'Yes'
+		END AS SURG_REASON_PATIENT_DECISION
+	,reason_pt_decision.details AS PATIENT_DECISION_DETAILS
+	,CASE reason_grade_progression.finding_status_lkid
+		WHEN 501
+			THEN 'Yes'
+		END AS SURG_REASON_GRADE_PROGRESSION
+	,reason_grade_progression.details AS GRADE_PROGRESSION_DETAILS
+	,CASE reason_vol_progression.finding_status_lkid
+		WHEN 501
+			THEN 'Yes'
+		END AS SURG_REASON_VOL_PROGRESSION
+	,reason_vol_progression.details AS VOLUME_PROGRESSION_DETAILS
+	,(
+		SELECT group_concat(CONCAT (
+					f.finding_text
+					,'. '
+					,f.details
+					) ORDER BY ef.finding_order SEPARATOR ' | ') AS agg_text
+		FROM clinical_finding f
+			,event_clin_findings ef
+		WHERE f.finding_lkid NOT IN (
+				20109
+				,10714
+				,20110
+				,20111
+				)
+			AND f.clinical_finding_id = ef.clinical_finding_id
+			AND ef.clinical_event_id = pre_op_surveillance.clinical_event_id
+			AND f.finding_status_lkid = 501
+			AND ef.clin_find_event_context_id = 12
+			AND f.created_by_app_specialty_lkid = 5162
+		) AS OTHER_SURG_REASONS
+	,hw.HEIGHT_VALUE
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = hw.HEIGHT_UNITS
+		) AS HEIGHT_UNITS
+	,hw.WEIGHT_VALUE
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = hw.WEIGHT_UNITS
+		) AS WEIGHT_UNITS
+	,hw.BMI_VALUE AS BMI
+	,hw.BSA_VALUE AS BSA_M2
+FROM patient pt
+INNER JOIN patient_cohort_membership pcm ON pt.patient_id = pcm.patient_id
+INNER JOIN clinical_event ce ON ce.PATIENT_ID = pt.patient_id
+INNER JOIN `procedure` p ON p.clinical_event_id = ce.clinical_event_id
+LEFT JOIN (
+	SELECT el.clinical_event_id AS parent_clinical_event_id
+		,CONCAT (
+			l.lab_result_value
+			,' ng/mL'
+			) AS lab_value_result
+		,l.lab_test_date
+	FROM lab_value l
+		,event_labs el
+	WHERE l.lab_value_id = el.lab_value_id
+		AND el.lab_value_id = l.lab_value_id
+		AND l.lab_test_lkid = 20109
+		AND l.created_by_app_specialty_lkid = 5162
+		AND el.lab_value_event_context_id = 5
+	) pre_op_tumor_markers ON pre_op_tumor_markers.parent_clinical_event_id = p.clinical_event_id
+LEFT JOIN (
+	SELECT evp1.clinical_event_id AS parent_clinical_event_id
+		,p1.clinical_event_id AS clinical_event_id
+		,p1.procedure_status_lkid
+		,p1.procedure_date
+		,p1.guidance_technique_text
+		,p1.SAMPLE_TAKEN_STATUS_LKID
+		,p1.cfd_id
+	FROM `procedure` p1
+		,event_procedures evp1
+	WHERE p1.procedure_id = evp1.procedure_id
+		AND p1.created_by_app_specialty_lkid = 5162
+		AND p1.procedure_type_lkid = 5007
+		AND procedure_event_context_id = 15
+	) pre_op_biopsy ON pre_op_biopsy.parent_clinical_event_id = p.clinical_event_id
+LEFT JOIN (
+	SELECT evp1.clinical_event_id AS parent_clinical_event_id
+		,p1.clinical_event_id
+		,p1.procedure_status_lkid
+	FROM `procedure` p1
+		,event_procedures evp1
+	WHERE p1.procedure_id = evp1.procedure_id
+		AND p1.created_by_app_specialty_lkid = 5162
+		AND p1.procedure_type_lkid = 20114
+		AND procedure_event_context_id = 15
+	) pre_op_surveillance ON pre_op_surveillance.parent_clinical_event_id = p.clinical_event_id
+LEFT JOIN event_staging_tnm es ON es.CLINICAL_EVENT_ID = pre_op_biopsy.clinical_event_id
+LEFT JOIN staging_tnm s ON s.STAGING_TNM_ID = es.STAGING_TNM_ID
+LEFT JOIN (
+	SELECT ef.clinical_event_id AS parent_clinical_event_id
+		,f.finding_status_lkid
+		,f.details
+	FROM clinical_finding f
+		,event_clin_findings ef
+	WHERE f.clinical_finding_id = ef.clinical_finding_id
+		AND f.finding_lkid = 20109
+		AND ef.clin_find_event_context_id = 12
+	) reason_psa ON reason_psa.parent_clinical_event_id = pre_op_surveillance.clinical_event_id
+LEFT JOIN (
+	SELECT ef.clinical_event_id AS parent_clinical_event_id
+		,f.finding_status_lkid
+		,f.details
+	FROM clinical_finding f
+		,event_clin_findings ef
+	WHERE f.clinical_finding_id = ef.clinical_finding_id
+		AND f.finding_lkid = 10714
+		AND ef.clin_find_event_context_id = 12
+	) reason_pt_decision ON pre_op_surveillance.clinical_event_id = reason_pt_decision.parent_clinical_event_id
+LEFT JOIN (
+	SELECT ef.clinical_event_id AS parent_clinical_event_id
+		,f.finding_status_lkid
+		,f.details
+	FROM clinical_finding f
+		,event_clin_findings ef
+	WHERE f.clinical_finding_id = ef.clinical_finding_id
+		AND f.finding_lkid = 20110
+		AND ef.clin_find_event_context_id = 12
+	) reason_grade_progression ON pre_op_surveillance.clinical_event_id = reason_grade_progression.parent_clinical_event_id
+LEFT JOIN (
+	SELECT ef.clinical_event_id AS parent_clinical_event_id
+		,f.finding_status_lkid
+		,f.details
+	FROM clinical_finding f
+		,event_clin_findings ef
+	WHERE f.clinical_finding_id = ef.clinical_finding_id
+		AND f.finding_lkid = 20111
+		AND ef.clin_find_event_context_id = 12
+	) reason_vol_progression ON pre_op_surveillance.clinical_event_id = reason_vol_progression.parent_clinical_event_id
+LEFT JOIN event_status_height_weight ehw ON ehw.CLINICAL_EVENT_ID = p.clinical_event_id
+LEFT JOIN status_height_weight hw ON hw.status_height_weight_id = ehw.status_height_weight_id
+WHERE pt.archived_by IS NULL
+	AND ce.archived_by IS NULL
+	AND pcm.patient_cohort_id IN (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name IN ('Prostate Cancer Survivorship 360 Study', 'Movember Foundation Prostate Cancer Outcomes Initiative CRV Study')
+		)
+	AND pt.pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND pt.pin NOT LIKE 'test-%'
+	AND p.CREATED_BY_APP_SPECIALTY_LKID = 5162
+	AND p.procedure_type_lkid = 20000
+	AND p.procedure_category_lkid = 561
+	AND (
+		es.STAGING_EVENT_CONTEXT_ID = 4
+		OR es.STAGING_EVENT_CONTEXT_ID IS NULL
+		)
+	AND (
+		ehw.STATUS_EVENT_CONTEXT_ID = 11
+		OR ehw.STATUS_EVENT_CONTEXT_ID IS NULL
+		)

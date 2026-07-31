@@ -1,0 +1,663 @@
+SELECT cm.PARTICIPANT_ID
+	,p.patient_id
+	,DATE_FORMAT(p.date_of_birth, '%d-%M-%Y') AS date_of_birth
+	,'PROSTATE' AS CLINIC_NAME
+	,DATE_FORMAT(es.completed_date, '%d-%M-%Y') AS SURVEY_COMPLETED_DATE
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-frequency-of-urinary-leakage-in-last-4-weeks'
+		) EPIC26_FREQUENCY_URINE_LEAKAGE
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-urinary-control-description-in-last-4-weeks'
+		) EPIC26_URINARY_CONTROL
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-number-of-pads-or-adult-diapers-used-per-day-for-urinary-leakage-in-last-4-weeks'
+		) EPIC26_PAD_USE
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-urinary-dripping-or-leakage-is-a-problem-in-last-4-weeks'
+		) EPIC26_DRIPPING
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-pain-or-burning-with-urination-is-a-problem-in-last-4-weeks'
+		) EPIC26_PAIN
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-bleeding-with-urination-is-a-problem-in-last-4-weeks'
+		) EPIC26_BLEEDING_WITH_URINATION
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-weak-urine-stream-or-incomplete-bladder-emptying-is-a-problem-in-last-4-weeks'
+		) EPIC26_WEAK_URINE_STREAM
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-frequent-urination-is-a-problem-in-last-4-weeks'
+		) EPIC26_FREQUENT_URINATION
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-urinary-function-is-a-problem-in-last-4-weeks'
+		) EPIC26_URINARY_FUNCTION
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-urgency-of-bowel-movements-is-a-problem-in-last-4-weeks'
+		) EPIC26_URGENCY_BOWEL_MOVEMENTS
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-increased-frequency-of-bowel-movements-is-a-problem-in-last-4-weeks'
+		) EPIC26_INCR_FREQ_BOWEL_MOVEMNT
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-losing-stool-control-is-a-problem-in-last-4-weeks'
+		) EPIC26_LOSING_STOOL_CONTROL
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-bloody-stools-are-a-problem-in-last-4-weeks'
+		) EPIC26_BLOODY_STOOLS
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-abdominal-pelvic-rectal-pain-is-a-problem-in-last-4-weeks'
+		) EPIC26_ABDO_PELVIC_RECTAL_PAIN
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-overall-problems-with-bowel-habits-is-a-problem-in-last-4-weeks'
+		) EPIC26_PROBLEMS_W_BOWEL_HABITS
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-rating-of-ability-to-have-an-erection-in-last-4-weeks'
+		) EPIC26_RATING_ERECTION
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-rating-of-ability-to-reach-orgasm-in-last-4-weeks'
+		) EPIC26_RATE_ABLE_REACH_ORGASM
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-quality-of-erections-in-last-4-weeks'
+		) EPIC26_QUALITY_OF_ERECTIONS
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-frequency-of-erections-in-last-4-weeks'
+		) EPIC26_FREQUENCY_OF_ERECTIONS
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-rating-of-sexual-function-in-last-4-weeks'
+		) EPIC26_RATING_SEXUAL_FUNCTION
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-sexual-function-or-lack-of-sexual-function-is-a-problem-in-last-4-weeks'
+		) EPIC26_SEXUAL_FUNCTION_PROBLEM
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-hot-flashes-is-a-problem-in-last-4-weeks'
+		) EPIC26_HOT_FLASHES
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-breast-tenderness-or-breast-enlargement-is-a-problem-in-last-4-weeks'
+		) EPIC26_BREAST_TENDERNESS
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-feeling-depressed-is-a-problem-in-last-4-weeks'
+		) EPIC26_DEPRESSED
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-lack-of-energy-is-a-problem-in-last-4-weeks'
+		) EPIC26_LACK_OF_ENERGY
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'epic26-v1-degree-that-change-in-body-weight-is-a-problem-in-last-4-weeks'
+		) EPIC26_CHANGE_IN_BODY_WEIGHT
+	,(
+		SELECT et.target_value
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		INNER JOIN translation et ON et.source_value = dl.lookup_text
+		INNER JOIN translation_type ett ON ett.translation_type_id = et.translation_type_id
+		WHERE et.translation_context = 'Surveys / WHODAS / Difficulty ratings'
+			AND esa.survey_id = es.survey_id
+			AND ett.translation_type_name = 'Survey answer score'
+			AND esq.question_uid = 'whodas-v1-difficulty-with-standing-for-long-periods-such-as-30-minutes'
+		) WHODAS_DIFF_STANDING_30_MINS
+	,(
+		SELECT et.target_value
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		INNER JOIN translation et ON et.source_value = dl.lookup_text
+		INNER JOIN translation_type ett ON ett.translation_type_id = et.translation_type_id
+		WHERE et.translation_context = 'Surveys / WHODAS / Difficulty ratings'
+			AND esa.survey_id = es.survey_id
+			AND ett.translation_type_name = 'Survey answer score'
+			AND esq.question_uid = 'whodas-v1-difficulty-with-taking-care-of-household-responsibilities'
+		) WHODAS_TAKE_CARE_HOUSEHOLD
+	,(
+		SELECT et.target_value
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		INNER JOIN translation et ON et.source_value = dl.lookup_text
+		INNER JOIN translation_type ett ON ett.translation_type_id = et.translation_type_id
+		WHERE et.translation_context = 'Surveys / WHODAS / Difficulty ratings'
+			AND esa.survey_id = es.survey_id
+			AND ett.translation_type_name = 'Survey answer score'
+			AND esq.question_uid = 'whodas-v1-difficulty-with-learning-a-new-task'
+		) WHODAS_LEARNING_NEW_TASKS
+	,(
+		SELECT et.target_value
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		INNER JOIN translation et ON et.source_value = dl.lookup_text
+		INNER JOIN translation_type ett ON ett.translation_type_id = et.translation_type_id
+		WHERE et.translation_context = 'Surveys / WHODAS / Difficulty ratings'
+			AND esa.survey_id = es.survey_id
+			AND ett.translation_type_name = 'Survey answer score'
+			AND esq.question_uid = 'whodas-v1-difficulty-with-joining-in-community-activities'
+		) WHODAS_DIFF_JOIN_COMM_ACTIVITY
+	,(
+		SELECT et.target_value
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		INNER JOIN translation et ON et.source_value = dl.lookup_text
+		INNER JOIN translation_type ett ON ett.translation_type_id = et.translation_type_id
+		WHERE et.translation_context = 'Surveys / WHODAS / Difficulty ratings'
+			AND esa.survey_id = es.survey_id
+			AND ett.translation_type_name = 'Survey answer score'
+			AND esq.question_uid = 'whodas-v1-degree-emotionally-affected-by-health-problems'
+		) WHODAS_EMOT_HEALTH_PROBLEMS
+	,(
+		SELECT et.target_value
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		INNER JOIN translation et ON et.source_value = dl.lookup_text
+		INNER JOIN translation_type ett ON ett.translation_type_id = et.translation_type_id
+		WHERE et.translation_context = 'Surveys / WHODAS / Difficulty ratings'
+			AND esa.survey_id = es.survey_id
+			AND ett.translation_type_name = 'Survey answer score'
+			AND esq.question_uid = 'whodas-v1-difficulty-with-concentrating-on-doing-something-for-ten-minutes'
+		) WHODAS_DIFF_CONC_DO_THINGS
+	,(
+		SELECT et.target_value
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		INNER JOIN translation et ON et.source_value = dl.lookup_text
+		INNER JOIN translation_type ett ON ett.translation_type_id = et.translation_type_id
+		WHERE et.translation_context = 'Surveys / WHODAS / Difficulty ratings'
+			AND esa.survey_id = es.survey_id
+			AND ett.translation_type_name = 'Survey answer score'
+			AND esq.question_uid = 'whodas-v1-difficulty-with-walking-a-long-distance-such-as-a-kilometre'
+		) WHODAS_DIFF_WALK_LONG_DIST
+	,(
+		SELECT et.target_value
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		INNER JOIN translation et ON et.source_value = dl.lookup_text
+		INNER JOIN translation_type ett ON ett.translation_type_id = et.translation_type_id
+		WHERE et.translation_context = 'Surveys / WHODAS / Difficulty ratings'
+			AND esa.survey_id = es.survey_id
+			AND ett.translation_type_name = 'Survey answer score'
+			AND esq.question_uid = 'whodas-v1-difficulty-with-washing-whole-body'
+		) WHODAS_DIFF_WASH_BODY
+	,(
+		SELECT et.target_value
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		INNER JOIN translation et ON et.source_value = dl.lookup_text
+		INNER JOIN translation_type ett ON ett.translation_type_id = et.translation_type_id
+		WHERE et.translation_context = 'Surveys / WHODAS / Difficulty ratings'
+			AND esa.survey_id = es.survey_id
+			AND ett.translation_type_name = 'Survey answer score'
+			AND esq.question_uid = 'whodas-v1-difficulty-with-getting-dressed'
+		) WHODAS_DIFF_GETTING_DRESSED
+	,(
+		SELECT et.target_value
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		INNER JOIN translation et ON et.source_value = dl.lookup_text
+		INNER JOIN translation_type ett ON ett.translation_type_id = et.translation_type_id
+		WHERE et.translation_context = 'Surveys / WHODAS / Difficulty ratings'
+			AND esa.survey_id = es.survey_id
+			AND ett.translation_type_name = 'Survey answer score'
+			AND esq.question_uid = 'whodas-v1-difficulty-dealing-with-people-patient-does-not-know'
+		) WHODAS_DIFF_DEAL_W_STRANGERS
+	,(
+		SELECT et.target_value
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		INNER JOIN translation et ON et.source_value = dl.lookup_text
+		INNER JOIN translation_type ett ON ett.translation_type_id = et.translation_type_id
+		WHERE et.translation_context = 'Surveys / WHODAS / Difficulty ratings'
+			AND esa.survey_id = es.survey_id
+			AND ett.translation_type_name = 'Survey answer score'
+			AND esq.question_uid = 'whodas-v1-difficulty-maintaining-a-friendship'
+		) WHODAS_DIFF_MAINTAIN_FRIENDS
+	,(
+		SELECT et.target_value
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		INNER JOIN translation et ON et.source_value = dl.lookup_text
+		INNER JOIN translation_type ett ON ett.translation_type_id = et.translation_type_id
+		WHERE et.translation_context = 'Surveys / WHODAS / Difficulty ratings'
+			AND esa.survey_id = es.survey_id
+			AND ett.translation_type_name = 'Survey answer score'
+			AND esq.question_uid = 'whodas-v1-difficulty-with-day-to-day-work'
+		) WHODAS_DIFF_DAY_TO_DAY_WORK
+	,(
+		SELECT esa.response_text
+		FROM survey_answers esa
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'whodas-v1-number-of-days-in-the-past-30-days-that-difficulties-were-present'
+		) WHODAS_NUM_DAYS_DIFF_PRESENT
+	,(
+		SELECT esa.response_text
+		FROM survey_answers esa
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'whodas-v1-number-of-days-in-the-past-30-days-that-patient-was-totally-unable-to-carry-out-usual-activities-or-work-because-of-any-health-condition'
+		) WHODAS_NUM_DAYS_UNABLE_HEALTH
+	,(
+		SELECT esa.response_text
+		FROM survey_answers esa
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'whodas-v1-number-of-days-in-the-past-30-days-that-patient-reduced-usual-activities-or-work-because-of-any-health-condition-excluding-days-patient-was-totally-unable'
+		) WHODAS_NUM_DAYS_REDUCED_HEALTH
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'distress-thermometer-v1-how-much-distress-the-patient-has-experienced-in-the-last-7-days'
+		) DISTRESS_THERMOMETER
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'eq5d5l-v1-degree-that-mobility-is-a-problem-today'
+		) EQ5D5L_MOBILITY
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'eq5d5l-v1-degree-that-self-care-is-a-problem-today'
+		) EQ5D5L_SELF_CARE
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'eq5d5l-v1-degree-that-usual-activities-are-a-problem-today'
+		) EQ5D5L_USUAL_ACTIVITIES
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'eq5d5l-v1-pain-discomfort-level-today'
+		) EQ5D5L_PAIN
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'eq5d5l-v1-anxiety-depression-level-today'
+		) EQ5D5L_ANXIETY
+	,(
+		SELECT esa.response_text
+		FROM survey_answers esa
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'eq5d5l-v1-how-good-or-bad-is-your-health-today'
+		) EQ5D5L_HEALTH
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'pc360-eortc-qlq-pr25-v1-extent-patient-interested-in-sex-during-last-4-weeks'
+		) EORTC_INTERESTED_IN_SEX_4WKS
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'rtog-usmd-v1-patient-has-used-medications-or-devices-to-aid-or-improve-erections'
+		) RTOQ_USED_TO_AID_ERECTION
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'rtog-usmd-v1-patient-usage-and-effectiveness-of-viagra-or-other-pill'
+		) RTOQ_EFFECTIVENESS_PILLS
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'rtog-usmd-v1-patient-usage-and-effectiveness-of-muse'
+		) RTOQ_EFFECTIVENESS_MUSE
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'rtog-usmd-v1-patient-usage-and-effectiveness-of-penile-injection-therapy'
+		) RTOQ_EFFECT_PENILE_INJECTION
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'rtog-usmd-v1-patient-usage-and-effectiveness-of-vacuum-erection-device'
+		) RTOQ_EFFECT_VACUUM_ERECTION
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'rtog-usmd-v1-patient-usage-and-effectiveness-of-other-medication-or-device'
+		) RTOQ_EFFECT_OTHER_MEDS
+	,(
+		SELECT esa.response_text
+		FROM survey_answers esa
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'godin-leisure-time-exercise-survey-v1-strenuous-exercise-frequency-in-times-per-week'
+		) GODIN_STRENUOUS_EXERCISE_FREQ
+	,(
+		SELECT esa.response_text
+		FROM survey_answers esa
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'godin-leisure-time-exercise-survey-v1-strenuous-exercise-duration-on-average-in-minutes'
+		) GODIN_STRENUOUS_EXERCISE_DUR
+	,(
+		SELECT esa.response_text
+		FROM survey_answers esa
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'godin-leisure-time-exercise-survey-v1-moderate-exercise-frequency-in-times-per-week'
+		) GODIN_MODERATE_EXERCISE_FREQ
+	,(
+		SELECT esa.response_text
+		FROM survey_answers esa
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'godin-leisure-time-exercise-survey-v1-moderate-exercise-duration-on-average-in-minutes'
+		) GODIN_MODERATE_EXERCISE_DUR
+	,(
+		SELECT esa.response_text
+		FROM survey_answers esa
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'godin-leisure-time-exercise-survey-v1-mild-exercise-frequency-in-times-per-week'
+		) GODIN_MILD_EXERCISE_FREQ
+	,(
+		SELECT esa.response_text
+		FROM survey_answers esa
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'godin-leisure-time-exercise-survey-v1-mild-exercise-duration-on-average-in-minutes'
+		) GODIN_MILD_EXERCISE_DUR
+	,(
+		SELECT esa.response_text
+		FROM survey_answers esa
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'godin-leisure-time-exercise-survey-v1-resistance-exercise-frequency-in-times-per-week'
+		) GODIN_RESISTANCE_EXERCISE_FREQ
+	,(
+		SELECT esa.response_text
+		FROM survey_answers esa
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'godin-leisure-time-exercise-survey-v1-resistance-exercise-duration-on-average-in-minutes'
+		) GODIN_RESISTANCE_EXERCISE_DUR
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE esa.survey_id = es.survey_id
+			AND esq.question_uid = 'godin-leisure-time-exercise-survey-v1-frequency-of-working-up-a-sweat-during-a-week'
+		) GODIN_WORK_UP_SWEAT_FREQ
+	,substring(CONTACT_CONSENT.response, 1, 25) CONTACT_CONSENT
+	,substring(RESEARCH_CONSENT.response, 1, 25) RESEARCH_CONSENT
+	,(
+		SELECT dl.lookup_text
+		FROM data_lookup dl
+		INNER JOIN survey_answers esa ON esa.response_lkid = dl.lookup_id
+		INNER JOIN survey s ON s.survey_id = esa.survey_id
+		INNER JOIN survey_question esq ON esq.survey_question_id = esa.survey_question_id
+		WHERE s.patient_id = p.patient_id
+			AND esq.question_uid = 'Patient-consent-CRV-v1-Patient-consents-to-sharing-clinical-data-with-Movember-Foundation-for-research'
+			AND esa.response_lkid IS NOT NULL
+			AND s.survey_date <= es.survey_date
+			AND s.completed = 'Y'
+		) AS PCO_CRV_CONSENT
+FROM patient_cohort_membership cm
+INNER JOIN patient p ON p.patient_id = cm.patient_id
+INNER JOIN survey es ON es.patient_id = p.patient_id
+LEFT OUTER JOIN (
+	SELECT ie.survey_id survey_id
+		,CASE 
+			WHEN DATE (ie.survey_date) >= date_of_consent.date_of_consent
+				THEN 'Yes'
+			WHEN DATE (ie.survey_date) >= date_of_disconsent.date_of_disconsent
+				THEN 'No'
+			ELSE ''
+			END response
+	FROM survey ie
+	INNER JOIN patient ip ON ip.patient_id = ie.patient_id
+	LEFT OUTER JOIN (
+		SELECT iip.patient_id
+			,min(DATE (iies.survey_date)) AS date_of_consent
+		FROM data_lookup iidl
+		INNER JOIN survey_answers iiesa ON iiesa.response_lkid = iidl.lookup_id
+		INNER JOIN survey iies ON iiesa.survey_id = iies.survey_id
+		INNER JOIN survey_question iiesq ON iiesq.survey_question_id = iiesa.survey_question_id
+		INNER JOIN patient iip ON iies.patient_id = iip.patient_id
+		WHERE iiesq.question_uid = 'Patient-consent-v1-Patient-consents-to-survey-data-usage-for-research'
+			AND iidl.lookup_text = 'Yes'
+		GROUP BY iip.patient_id
+		) date_of_consent ON ip.patient_id = date_of_consent.patient_id
+	LEFT OUTER JOIN (
+		SELECT iip.patient_id
+			,min(DATE (iies.survey_date)) AS date_of_disconsent
+		FROM data_lookup iidl
+		INNER JOIN survey_answers iiesa ON iiesa.response_lkid = iidl.lookup_id
+		INNER JOIN survey_question iiesq ON iiesa.survey_question_id = iiesq.survey_question_id
+		INNER JOIN survey iies ON iiesa.survey_id = iies.survey_id
+		INNER JOIN patient iip ON iies.patient_id = iip.patient_id
+		WHERE iiesq.question_uid = 'Patient-consent-v1-Patient-consents-to-survey-data-usage-for-research'
+			AND iidl.lookup_text = 'No'
+		GROUP BY iip.patient_id
+		) date_of_disconsent ON ip.patient_id = date_of_disconsent.patient_id
+	) RESEARCH_CONSENT ON es.survey_id = RESEARCH_CONSENT.survey_id
+LEFT OUTER JOIN (
+	SELECT ie.survey_id survey_id
+		,CASE 
+			WHEN DATE (ie.survey_date) >= date_of_consent.date_of_consent
+				THEN 'Yes'
+			WHEN DATE (ie.survey_date) >= date_of_disconsent.date_of_disconsent
+				THEN 'No'
+			ELSE ''
+			END response
+	FROM survey ie
+	INNER JOIN patient ip ON ip.patient_id = ie.patient_id
+	LEFT OUTER JOIN (
+		SELECT iip.patient_id
+			,min(DATE (iies.survey_date)) AS date_of_consent
+		FROM data_lookup iidl
+		INNER JOIN survey_answers iiesa ON iiesa.response_lkid = iidl.lookup_id
+		INNER JOIN survey_question iiesq ON iiesa.survey_question_id = iiesq.survey_question_id
+		INNER JOIN survey iies ON iiesa.survey_id = iies.survey_id
+		INNER JOIN patient iip ON iies.patient_id = iip.patient_id
+		WHERE iiesq.question_uid = 'Patient-consent-v1-Patient-can-be-contacted-for-research-studies-related-to-survey'
+			AND iidl.lookup_text = 'Yes'
+		GROUP BY iip.patient_id
+		) date_of_consent ON ip.patient_id = date_of_consent.patient_id
+	LEFT OUTER JOIN (
+		SELECT iip.patient_id
+			,min(DATE (iies.survey_date)) AS date_of_disconsent
+		FROM data_lookup iidl
+		INNER JOIN survey_answers iiesa ON iiesa.response_lkid = iidl.lookup_id
+		INNER JOIN survey_question iiesq ON iiesa.survey_question_id = iiesq.survey_question_id
+		INNER JOIN survey iies ON iiesa.survey_id = iies.survey_id
+		INNER JOIN patient iip ON iies.patient_id = iip.patient_id
+		WHERE iiesq.question_uid = 'Patient-consent-v1-Patient-can-be-contacted-for-research-studies-related-to-survey'
+			AND iidl.lookup_text = 'No'
+		GROUP BY iip.patient_id
+		) date_of_disconsent ON ip.patient_id = date_of_disconsent.patient_id
+	) CONTACT_CONSENT ON es.survey_id = CONTACT_CONSENT.survey_id
+WHERE cm.patient_cohort_id IN (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name IN ('Prostate Cancer Survivorship 360 Study', 'Movember Foundation Prostate Cancer Outcomes Initiative CRV Study')
+		)
+	AND (es.COMPLETED = 'Y')
+	AND pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND p.pin NOT LIKE 'test-%'
+	AND es.survey_template_id = (
+		SELECT t.template_id
+		FROM template t
+		WHERE t.template_name = 'PC360-EPRO-SURVEY'
+		)
+ORDER BY p.pin ASC
+	,es.survey_date ASC
+	,CLINIC_NAME ASC

@@ -1,0 +1,93 @@
+SELECT pcm.participant_id AS STUDY_ID
+	,pt.PATIENT_ID
+	,DATE_FORMAT(pt.DATE_OF_BIRTH, '%d-%M-%Y') AS DATE_OF_BIRTH
+	,CASE a.ASSESSMENT_DATE_PRECISION_ID
+		WHEN 3
+			THEN DATE_FORMAT(a.ASSESSMENT_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(a.ASSESSMENT_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(a.ASSESSMENT_DATE, '%d-%M-%Y')
+		END AS VISIT_DATE
+	,CASE 
+		WHEN sm.MARITAL_STATUS_LKID <> 1
+			THEN (
+					SELECT lookup_text
+					FROM data_lookup
+					WHERE lookup_id = sm.MARITAL_STATUS_LKID
+					)
+		ELSE sm.MARITAL_STATUS_TEXT
+		END AS MARITAL_STATUS
+	,sm.DETAILS AS MARITAL_STATUS_DETAILS
+	,CASE 
+		WHEN sd.EDUCATION_STATUS_LKID <> 1
+			THEN (
+					SELECT lookup_text
+					FROM data_lookup
+					WHERE lookup_id = sd.EDUCATION_STATUS_LKID
+					)
+		ELSE sd.EDUCATION_STATUS_TEXT
+		END AS EDUCATION_LEVEL
+	,sd.DETAILS AS EDUCATION_DETAILS
+	,CASE 
+		WHEN se.EMPLOY_STATUS_LKID <> 1
+			THEN (
+					SELECT lookup_text
+					FROM data_lookup
+					WHERE lookup_id = se.EMPLOY_STATUS_LKID
+					)
+		ELSE se.EMPLOY_STATUS_TEXT
+		END AS EMPLOYMENT_STATUS
+	,se.OCCUPATION
+	,se.DATE_DURATION AS DATE_OR_DURATION
+	,se.DETAILS AS EMPLOYMENT_DETAILS
+	,CASE 
+		WHEN sl.LANGUAGE_LKID <> 1
+			THEN (
+					SELECT lookup_text
+					FROM data_lookup
+					WHERE lookup_id = sl.LANGUAGE_LKID
+					)
+		ELSE sl.LANGUAGE_TEXT
+		END AS PRIMARY_LANGUAGE
+	,sl.DETAILS AS LANGUAGE_DETAILS
+	,CASE 
+		WHEN sn.ETHNICITY_LKID <> 1
+			THEN (
+					SELECT lookup_text
+					FROM data_lookup
+					WHERE lookup_id = sn.ETHNICITY_LKID
+					)
+		ELSE sn.ETHNICITY_TEXT
+		END AS ETHNICITY
+	,sn.DETAILS AS ETHNICITY_DETAILS
+	,a.CLINICAL_EVENT_ID AS PK_CONSULT
+FROM patient pt
+INNER JOIN patient_cohort_membership pcm ON pt.patient_id = pcm.patient_id
+INNER JOIN clinical_event ce ON ce.patient_id = pt.patient_id
+INNER JOIN assessment a ON a.clinical_event_id = ce.clinical_event_id
+LEFT JOIN EVENT_STATUS_MARITAL esm ON esm.clinical_event_id = a.clinical_event_id
+LEFT JOIN STATUS_MARITAL sm ON sm.status_marital_id = esm.status_marital_id
+LEFT JOIN EVENT_STATUS_EDUCATION esd ON esd.clinical_event_id = a.clinical_event_id
+LEFT JOIN STATUS_EDUCATION sd ON sd.status_education_id = esd.status_education_id
+LEFT JOIN EVENT_STATUS_EMPLOY ese ON ese.clinical_event_id = a.clinical_event_id
+LEFT JOIN STATUS_EMPLOYMENT se ON se.status_employment_id = ese.status_employment_id
+LEFT JOIN EVENT_STATUS_LANGUAGE esl ON esl.clinical_event_id = a.clinical_event_id
+LEFT JOIN STATUS_LANGUAGE sl ON sl.status_language_id = esl.status_language_id
+LEFT JOIN EVENT_STATUS_ETHNICITY esn ON esn.clinical_event_id = a.clinical_event_id
+LEFT JOIN STATUS_ETHNICITY sn ON sn.status_ethnicity_id = esn.status_ethnicity_id
+WHERE pt.archived_by IS NULL
+	AND ce.archived_by IS NULL
+	AND pcm.patient_cohort_id IN (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name IN ('Prostate Cancer Survivorship 360 Study', 'Movember Foundation Prostate Cancer Outcomes Initiative CRV Study')
+		)
+	AND pt.pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND pt.pin NOT LIKE 'test-%'
+	AND a.CREATED_BY_APP_SPECIALTY_LKID = 5162
+	AND a.assessment_category_lkid = 10515

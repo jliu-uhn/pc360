@@ -1,0 +1,32 @@
+SELECT pcm.participant_id AS STUDY_ID
+	,pt.PATIENT_ID
+	,DATE_FORMAT(pt.DATE_OF_BIRTH, '%d-%M-%Y') AS DATE_OF_BIRTH
+	,CASE p.PROCEDURE_DATE_PRECISION_ID
+		WHEN 3
+			THEN DATE_FORMAT(p.PROCEDURE_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(p.PROCEDURE_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(p.PROCEDURE_DATE, '%d-%M-%Y')
+		END AS REMOVAL_DATE
+	,p.DETAILS
+FROM patient pt
+INNER JOIN patient_cohort_membership pcm ON pt.patient_id = pcm.patient_id
+INNER JOIN clinical_event ce ON ce.PATIENT_ID = pt.patient_id
+INNER JOIN `procedure` p ON p.CLINICAL_EVENT_ID = ce.clinical_event_id
+WHERE pt.archived_by IS NULL
+	AND ce.archived_by IS NULL
+	AND pcm.patient_cohort_id IN (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name IN ('Prostate Cancer Survivorship 360 Study', 'Movember Foundation Prostate Cancer Outcomes Initiative CRV Study')
+		)
+	AND pt.pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND pt.pin NOT LIKE 'test-%'
+	AND p.CREATED_BY_APP_SPECIALTY_LKID = 5162
+	AND p.procedure_type_lkid = 20244
+	AND p.procedure_category_lkid = 564

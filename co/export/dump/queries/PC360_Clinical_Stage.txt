@@ -1,0 +1,135 @@
+SELECT pcm.participant_id AS STUDY_ID
+	,pt.PATIENT_ID
+	,DATE_FORMAT(pt.DATE_OF_BIRTH, '%d-%M-%Y') AS DATE_OF_BIRTH
+	,CASE mc.DIAGNOSIS_DATE_PRECISION_ID
+		WHEN 3
+			THEN DATE_FORMAT(mc.DIAGNOSIS_DATE, '%Y')
+		WHEN 2
+			THEN DATE_FORMAT(mc.DIAGNOSIS_DATE, '%M-%Y')
+		ELSE DATE_FORMAT(mc.DIAGNOSIS_DATE, '%d-%M-%Y')
+		END AS DIAGNOSIS_DATE
+	,CASE 
+		WHEN mc.cond_status_lkid = 18111
+			THEN 'At diagnosis'
+		WHEN mc.cond_status_lkid = 16132
+			THEN 'Relapse/Progression'
+		WHEN mc.cond_status_lkid = 5
+			THEN 'Unknown'
+		END AS DISEASE_STATUS
+	,based_on_dre.selected AS BASED_ON_DRE
+	,based_on_biopsy.selected AS BASED_ON_DIAG_BIOPSY
+	,based_on_trus.selected AS BASED_ON_TRUS
+	,based_on_turp.selected AS BASED_ON_TURP
+	,based_on_ermri.selected AS BASED_ON_ERMRI
+	,(
+		SELECT GROUP_CONCAT(p.procedure_type_text ORDER BY ep.procedure_order SEPARATOR ' | ') AS agg_text
+		FROM `procedure` p
+			,event_procedures ep
+		WHERE ep.procedure_EVENT_CONTEXT_ID = 51
+			AND p.procedure_status_lkid = 525
+			AND p.procedure_id = ep.procedure_id
+			AND ep.clinical_event_id = ce.clinical_event_id
+			AND p.procedure_type_lkid NOT IN (
+				20216
+				,9292
+				,20162
+				,20217
+				,20218
+				)
+		) AS STAGING_BASED_ON_OTHER
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = s.TNM_VERSION_LKID
+		) AS STAGING_VERSION
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = s.clinical_t
+		) AS CLINICAL_T
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = s.clinical_n
+		) AS CLINICAL_N
+	,(
+		SELECT lookup_text
+		FROM data_lookup
+		WHERE lookup_id = s.clinical_m
+		) AS CLINICAL_M
+FROM patient pt
+INNER JOIN patient_cohort_membership pcm ON pt.patient_id = pcm.patient_id
+INNER JOIN clinical_event ce ON ce.patient_id = pt.patient_id
+INNER JOIN med_condition mc ON mc.clinical_event_id = ce.clinical_event_id
+LEFT JOIN event_staging_tnm es ON es.clinical_event_id = mc.clinical_event_id
+LEFT JOIN staging_tnm s ON s.STAGING_TNM_ID = es.STAGING_TNM_ID
+LEFT JOIN (
+	SELECT ep.clinical_event_id
+		,'Yes' AS selected
+	FROM `procedure` p
+		,event_procedures ep
+	WHERE ep.procedure_EVENT_CONTEXT_ID = 51
+		AND p.procedure_status_lkid = 525
+		AND p.procedure_id = ep.procedure_id
+		AND p.procedure_type_lkid = 20216
+	) based_on_dre ON based_on_dre.clinical_event_id = mc.clinical_event_id
+LEFT JOIN (
+	SELECT ep.clinical_event_id
+		,'Yes' AS selected
+	FROM `procedure` p
+		,event_procedures ep
+	WHERE ep.procedure_EVENT_CONTEXT_ID = 51
+		AND p.procedure_status_lkid = 525
+		AND p.procedure_id = ep.procedure_id
+		AND p.procedure_type_lkid = 9292
+	) based_on_biopsy ON based_on_biopsy.clinical_event_id = mc.clinical_event_id
+LEFT JOIN (
+	SELECT ep.clinical_event_id
+		,'Yes' AS selected
+	FROM `procedure` p
+		,event_procedures ep
+	WHERE ep.procedure_EVENT_CONTEXT_ID = 51
+		AND p.procedure_status_lkid = 525
+		AND p.procedure_id = ep.procedure_id
+		AND p.procedure_type_lkid = 20162
+	) based_on_trus ON based_on_trus.clinical_event_id = mc.clinical_event_id
+LEFT JOIN (
+	SELECT ep.clinical_event_id
+		,'Yes' AS selected
+	FROM `procedure` p
+		,event_procedures ep
+	WHERE ep.procedure_EVENT_CONTEXT_ID = 51
+		AND p.procedure_status_lkid = 525
+		AND p.procedure_id = ep.procedure_id
+		AND p.procedure_type_lkid = 20217
+	) based_on_turp ON based_on_turp.clinical_event_id = mc.clinical_event_id
+LEFT JOIN (
+	SELECT ep.clinical_event_id
+		,'Yes' AS selected
+	FROM `procedure` p
+		,event_procedures ep
+	WHERE ep.procedure_EVENT_CONTEXT_ID = 51
+		AND p.procedure_status_lkid = 525
+		AND p.procedure_id = ep.procedure_id
+		AND p.procedure_type_lkid = 20218
+	) based_on_ermri ON based_on_ermri.clinical_event_id = mc.clinical_event_id
+WHERE pt.archived_by IS NULL
+	AND ce.archived_by IS NULL
+	AND pcm.patient_cohort_id IN (
+		SELECT patient_cohort_id
+		FROM patient_cohort
+		WHERE patient_cohort_name IN ('Prostate Cancer Survivorship 360 Study', 'Movember Foundation Prostate Cancer Outcomes Initiative CRV Study')
+		)
+	AND pt.pin NOT IN (
+		SELECT match_term
+		FROM filter_criteria
+		WHERE rule_name = 'Test patient MRNs'
+			AND match_type = 'EXACT TEXT'
+		)
+	AND pt.pin NOT LIKE 'test-%'
+	AND mc.CREATED_BY_APP_SPECIALTY_LKID = 5162
+	AND mc.cond_category_lkid = 547
+	AND (
+		es.STAGING_EVENT_CONTEXT_ID = 4
+		OR es.STAGING_EVENT_CONTEXT_ID IS NULL
+		)
